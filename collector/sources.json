@@ -1,4 +1,42 @@
 {
   "region": "Tarija, Bolivia",
-  "sources": []
+  "timezone": "America/La_Paz",
+  "sources": [
+    {
+      "id": "setar_cortes",
+      "institucion": "SETAR",
+      "categoria_default": "energia",
+      "url": "https://www.setar.com.bo/comunicacion/cortes-programados/",
+      "is_historical": false,
+      "enabled": true,
+      "notes": "Sección oficial de cortes programados vigentes de SETAR (verificada HTTP 200)."
+    },
+    {
+      "id": "setar_historico",
+      "institucion": "SETAR",
+      "categoria_default": "energia",
+      "url": "https://www.setar.com.bo/archivo-de-cortes-programados/",
+      "is_historical": true,
+      "enabled": true,
+      "notes": "Archivo histórico oficial de cortes programados de SETAR (uso exclusivo en modo de prueba histórica)."
+    },
+    {
+      "id": "uajms_inicio",
+      "institucion": "UAJMS",
+      "categoria_default": "educacion",
+      "url": "https://www.uajms.edu.bo/",
+      "is_historical": false,
+      "enabled": true,
+      "notes": "Portal oficial de la Universidad Autónoma Juan Misael Saracho (verificada HTTP 200)."
+    },
+    {
+      "id": "cosaalt_comunicados",
+      "institucion": "COSAALT",
+      "categoria_default": "agua",
+      "url": "https://cosaalt.org.bo/index.php/transparencia/comunicados",
+      "is_historical": false,
+      "enabled": true,
+      "notes": "Sección oficial de comunicados de COSAALT (verificada HTTP 200)."
+    }
+  ]
 }
