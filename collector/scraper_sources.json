@@ -1,0 +1,16 @@
+[
+  {"name":"La Voz de Tarija","url":"https://lavozdetarija.com/category/tarija/feed/","format":"rss","source_type":"news","local":true,"api_input":true},
+  {"name":"La Voz de Tarija","url":"https://lavozdetarija.com/feed/","format":"rss","source_type":"news","local":false,"api_input":true},
+  {"name":"Gobierno Autónomo Municipal de Tarija","url":"https://tarija.bolivia.bo/feed","format":"rss","source_type":"official","local":true,"api_input":false},
+  {"name":"Gobierno Autónomo Municipal de Tarija","url":"https://tarija.bolivia.bo/eventos","format":"events","source_type":"official","local":true,"api_input":false},
+  {"name":"SETAR","url":"https://www.setar.com.bo/comunicacion/cortes-programados/","format":"setar","source_type":"official","local":true,"api_input":false},
+  {"name":"Tarija Turismo","url":"https://tarijaturismo.com/donde-comer/mercados-municipales/","format":"markets","source_type":"official","local":true,"api_input":false},
+  {"name":"Tarija Turismo","url":"https://tarijaturismo.com/que-hacer/museos-y-bibliotecas/","format":"museums","source_type":"official","local":true,"api_input":false},
+  {"name":"Gobierno Autónomo Municipal de Tarija","url":"https://www.tarija.bo/areas-de-atencion-del-municipio/mujer-y-familia/adulto-mayor/","format":"older_people","source_type":"official","local":true,"api_input":false,"crawl_delay":10},
+  {"name":"Tarija Turismo","url":"https://tarijaturismo.com/como-moverse/","format":"transport","source_type":"official","local":true,"api_input":false},
+  {"name":"Tarija Turismo","url":"https://tarijaturismo.com/que-hacer/plazas-parques-y-miradores/","format":"attractions","source_type":"official","local":true,"api_input":false},
+  {"name":"Tarija Turismo","url":"https://tarijaturismo.com/que-hacer/plazas-parques-y-miradores/page/2/","format":"attractions","source_type":"official","local":true,"api_input":false},
+  {"name":"Tarija Turismo","url":"https://tarijaturismo.com/que-hacer/dentro-de-la-ciudad/","format":"attractions","source_type":"official","local":true,"api_input":false},
+  {"name":"Gobierno Autónomo Municipal de Tarija","url":"https://tarija.bolivia.bo/ferias","format":"fairs","source_type":"official","local":true,"api_input":false},
+  {"name":"Gobierno Autónomo Municipal de Tarija","url":"https://www.tarija.bo/areas-de-atencion-del-municipio/mujer-y-familia/personas-con-discapacidad/","format":"disability","source_type":"official","local":true,"api_input":false,"crawl_delay":10}
+]
