@@ -1,0 +1,25 @@
+[
+  {
+    "id": "synthetic-scraper-001",
+    "title": "Ejemplo sintético: cambio de horario de atención",
+    "summary": "Ejemplo para probar la importación. El horario y el enlace son ficticios.",
+    "category": "oportunidades",
+    "city": "Tarija",
+    "location": null,
+    "published_at": "2026-11-28T08:00:00-04:00",
+    "fetched_at": "2026-11-28T09:00:00-04:00",
+    "starts_at": null,
+    "ends_at": null,
+    "source_name": "Fuente sintética de prueba",
+    "source_url": "https://example.invalid/avisovivo/synthetic-scraper-001",
+    "source_type": "news",
+    "verification_status": "reported",
+    "review_status": "pending",
+    "temporal_status": "unknown",
+    "priority": "medium",
+    "action": "Consulta el horario antes de trasladarte.",
+    "processing_method": "agent_review",
+    "target_audiences": ["ciudadania_general"],
+    "utility_score": 65
+  }
+]

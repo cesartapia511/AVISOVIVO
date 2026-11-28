@@ -1,0 +1,31 @@
+[
+  {
+    "id": "synthetic-schedule-001",
+    "name": "Museo de prueba (ejemplo sintético)",
+    "category": "turismo",
+    "place_type": "museo",
+    "city": "Tarija",
+    "location": null,
+    "weekly_hours": [
+      {"days": [1, 2, 3, 4, 5], "opens_at": "09:00", "closes_at": "12:00", "last_entry_at": "11:30"},
+      {"days": [1, 2, 3, 4, 5], "opens_at": "14:00", "closes_at": "18:00", "last_entry_at": null}
+    ],
+    "schedule_type": "habitual_publicado",
+    "source_name": "Fuente sintética de prueba",
+    "source_url": "https://example.invalid/avisovivo/synthetic-schedule-001",
+    "fetched_at": "2026-11-27T13:00:00-04:00",
+    "review_status": "pending",
+    "processing_method": "deterministic",
+    "cost": null,
+    "is_free": true,
+    "reservation_required": null,
+    "requirements": null,
+    "accessibility": null,
+    "target_audiences": ["turistas", "familias"],
+    "action": "Consulta la fuente antes de salir y confirma feriados, cambios y reservas.",
+    "status_by_schedule": "closed_by_schedule",
+    "status_as_of": "2026-11-27T13:00:00-04:00",
+    "next_open_at": "2026-11-27T14:00:00-04:00",
+    "next_close_at": "2026-11-27T18:00:00-04:00"
+  }
+]
