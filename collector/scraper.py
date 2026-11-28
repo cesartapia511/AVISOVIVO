@@ -18,6 +18,8 @@ from urllib.request import HTTPRedirectHandler, Request, build_opener, urlopen
 from xml.etree import ElementTree as ET
 from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
+from collector.scraper_schedules import directory, refresh_status
+
 ROOT = Path(__file__).resolve().parents[1]
 try:
     LOCAL = ZoneInfo("America/La_Paz")
@@ -227,6 +229,7 @@ def deterministic(record):
             "category": "eventos", "location": event.get("location"), "starts_at": None,
             "ends_at": end or start, "priority": "medium" if status == "EventPostponed" else "high",
             "action": "Evita trasladarte en la fecha original y consulta las novedades en el enlace municipal.",
+            "event_type": "cancelacion" if status == "EventCancelled" else "cambio_extraordinario",
         }
     free = event.get("free") is True
     changed = status == "EventRescheduled"
@@ -240,6 +243,7 @@ def deterministic(record):
         "location": event.get("location"), "starts_at": start, "ends_at": end, "priority": "medium",
         "target_audiences": ["ciudadania_general"],
         "is_free": event["free"] if type(event.get("free")) is bool else None,
+        "event_type": "cambio_extraordinario" if changed else "actividad_programada",
         "action": "Consulta en el enlace municipal el horario y los puntos antes de salir.",
     }
 
@@ -364,6 +368,7 @@ def make_alert(data, record, method, now):
         "review_status": "pending", "temporal_status": status,
         "priority": data["priority"], "action": data["action"], "processing_method": method,
         **{field: data[field] for field in OPTIONAL_FIELDS if data.get(field) is not None},
+        **({"event_type": data["event_type"]} if data.get("event_type") else {}),
         "utility_score": utility_score(data, status),
     }
 
@@ -411,6 +416,7 @@ def run(limit, agent_input):
     now = datetime.now(LOCAL)
     out = ROOT / "output"
     prior = load(out / "avisos.json", [])
+    schedules = {row["id"]: row for row in load(out / "horarios.json", [])}
     prior_by_url = {canonical(row["source_url"]): row for row in prior}
     state = load(out / "processing_state.json", {})
     processed = state.setdefault("processed", {})
@@ -420,11 +426,22 @@ def run(limit, agent_input):
         result = {"url": source["url"], "status": "error", "items": 0}
         try:
             body = download(source["url"])
-            handler = {"rss": rss, "events": municipal_events}.get(source["format"])
-            entries = list(handler(body, source, now)) if handler else []
-            result.update(status="ok" if handler else "http_only", items=len(entries))
-            for entry in entries:
-                records.setdefault(canonical(entry["source_url"]), entry)
+            source_format = source["format"]
+            if source_format in {"markets", "museums"}:
+                entries = list(directory(body, source, now))
+                if not entries:
+                    raise ValueError("Sin fichas de horario reconocibles")
+                schedules.update((row["id"], row) for row in entries)
+                result.update(status="ok", items=len(entries))
+            elif source_format == "setar":
+                result["status"] = ("ok_empty" if re.search(r"\bNo hay publicaciones\b", clean(body), re.I)
+                                    else "format_unverified")
+            else:
+                handler = {"rss": rss, "events": municipal_events}.get(source_format)
+                entries = list(handler(body, source, now)) if handler else []
+                result.update(status="ok" if handler else "http_only", items=len(entries))
+                for entry in entries:
+                    records.setdefault(canonical(entry["source_url"]), entry)
         except (OSError, ValueError, ET.ParseError) as exc:
             result["error"] = f"HTTP {exc.code}" if isinstance(exc, HTTPError) else type(exc).__name__
         sources.append(result)
@@ -531,7 +548,8 @@ def run(limit, agent_input):
         event_status = records.get(url, {}).get("event", {}).get("status")
         if merged.get(url, {}).get("processing_method") in {"agent_review", "openai_api"} and row[
                 "processing_method"] == "deterministic" and event_status == "EventScheduled":
-            merged[url] = {**{field: row[field] for field in OPTIONAL_FIELDS if field in row}, **merged[url]}
+            merged[url] = {**{field: row[field] for field in (*OPTIONAL_FIELDS, "event_type") if field in row},
+                           **merged[url]}
             continue
         merged[url] = row
     for row in merged.values():
@@ -539,7 +557,16 @@ def run(limit, agent_input):
         row.setdefault("utility_score", utility_score(row, row["temporal_status"]))
     current = [row for row in merged.values() if row["temporal_status"] != "expired"]
     alerts = deduplicate_alerts(current)
+    hours = sorted((refresh_status(row, now) for row in schedules.values()),
+                   key=lambda row: (row["category"], row["name"].casefold()))
+    upcoming = sum(
+        row.get("event_type") in {"actividad_programada", "cambio_extraordinario"}
+        and row["starts_at"] is not None
+        and now.date() <= boundary(row["starts_at"]).date() <= now.date() + timedelta(days=7)
+        for row in alerts
+    )
     write(out / "avisos.json", alerts)
+    write(out / "horarios.json", hours)
     write(out / "pending.json", list(pending.values()))
     write(out / "processing_state.json", state)
     metrics = {
@@ -549,6 +576,10 @@ def run(limit, agent_input):
         "alerts_new": sum(row["id"] not in {old["id"] for old in prior} for row in alerts),
         "duplicate_alerts_removed": len(current) - len(alerts),
         "alerts_exported": len(alerts), "pending_ai": len(pending), "openai": openai,
+        "schedules_exported": len(hours),
+        "markets_exported": sum(row["place_type"] == "mercado" for row in hours),
+        "museums_exported": sum(row["place_type"] == "museo" for row in hours),
+        "upcoming_activities": upcoming,
         "processing_methods": {method: sum(row.get("processing_method") == method for row in alerts)
                                for method in ("agent_review", "deterministic", "openai_api")},
         "elapsed_seconds": round(time.monotonic() - started, 2),

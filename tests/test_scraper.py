@@ -9,6 +9,7 @@ from unittest.mock import patch
 from urllib.error import HTTPError, URLError
 
 from collector import scraper
+from collector.scraper_schedules import directory, parse_windows, temporal_schedule
 
 
 class ScraperTests(unittest.TestCase):
@@ -49,6 +50,8 @@ class ScraperTests(unittest.TestCase):
         with TemporaryDirectory() as temporary:
             root = Path(temporary)
             scraper.write(root / "output" / "avisos.json", self.sample)
+            sample_hours = scraper.load(scraper.ROOT / "shared" / "example_scraper_schedules.json", [])
+            scraper.write(root / "output" / "horarios.json", sample_hours)
             scraper.write(root / "collector" / "scraper_sources.json", [
                 {"url": "https://example.invalid/feed", "format": "rss"},
             ])
@@ -57,8 +60,38 @@ class ScraperTests(unittest.TestCase):
                 scraper.run(5, None)
             output = scraper.load(root / "output" / "avisos.json", None)
             self.assertEqual(output, self.sample)
+            retained = scraper.load(root / "output" / "horarios.json", None)
+            self.assertEqual(retained[0]["weekly_hours"], sample_hours[0]["weekly_hours"])
+            self.assertEqual(retained[0]["fetched_at"], sample_hours[0]["fetched_at"])
             metrics = scraper.load(root / "output" / "metrics.json", {})
             self.assertEqual(metrics["sources"][0]["status"], "error")
+
+    def test_regular_hours_from_directory(self):
+        card = (
+            '<article><h2 class="entry-title"><a href="/museo/">Museo de prueba</a></h2>'
+            '<p>Dirección Calle de ejemplo Teléfono 000 Entrada Reserva 24 HRS. antes Menores: 3 Bs.</p>'
+            '<p>Horarios Lunes a viernes: 8:30 a 12:30, última entrada 12:00 y 15:00 – 18:00 '
+            'Sábados y domingos: 09:00 a 12:00</p></article>'
+        )
+        source = {"name": "Fuente de prueba", "url": "https://example.invalid/directorio", "format": "museums"}
+        row, = directory(card, source, self.now)
+        self.assertEqual(row["source_url"], "https://example.invalid/museo/")
+        self.assertEqual(row["location"], "Calle de ejemplo")
+        self.assertTrue(row["reservation_required"])
+        self.assertFalse(row["is_free"])
+        self.assertEqual(row["weekly_hours"][0]["last_entry_at"], "12:00")
+        self.assertEqual(row["weekly_hours"][2]["days"], [6, 7])
+        self.assertEqual(row["review_status"], "pending")
+        self.assertEqual(row.keys(), scraper.load(scraper.ROOT / "shared" / "example_scraper_schedules.json", [])[0].keys())
+
+    def test_temporal_schedule_split_and_unknown_days(self):
+        windows = parse_windows("Lunes a viernes: 08:00–12:00 y 14:00–18:00")
+        lunch = datetime.fromisoformat("2026-11-27T13:00:00-04:00")
+        self.assertEqual(temporal_schedule(windows, lunch),
+                         ("closed_by_schedule", "2026-11-27T14:00:00-04:00", "2026-11-27T18:00:00-04:00"))
+        self.assertEqual(temporal_schedule(windows, lunch.replace(hour=15))[0], "open_by_schedule")
+        unknown = parse_windows("06:00–19:00")
+        self.assertEqual(temporal_schedule(unknown, self.now), ("insufficient_information", None, None))
 
     def test_keeps_queue_and_does_not_repeat_unauthorized(self):
         self._verify_cached_result(unauthorized=True)
