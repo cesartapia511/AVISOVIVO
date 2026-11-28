@@ -1,0 +1,7 @@
+[
+  {"name":"La Voz de Tarija","url":"https://lavozdetarija.com/category/tarija/feed/","format":"rss","source_type":"news","local":true,"api_input":true},
+  {"name":"La Voz de Tarija","url":"https://lavozdetarija.com/feed/","format":"rss","source_type":"news","local":false,"api_input":true},
+  {"name":"Gobierno Autónomo Municipal de Tarija","url":"https://tarija.bolivia.bo/feed","format":"rss","source_type":"official","local":true,"api_input":false},
+  {"name":"Gobierno Autónomo Municipal de Tarija","url":"https://tarija.bolivia.bo/eventos","format":"events","source_type":"official","local":true,"api_input":false},
+  {"name":"SETAR","url":"https://www.setar.com.bo/comunicacion/cortes-programados/","format":"probe","source_type":"official","local":true,"api_input":false}
+]

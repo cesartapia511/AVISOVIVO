@@ -51,7 +51,22 @@ Usando el entorno virtual del repositorio:
 .\.venv\Scripts\python.exe -m collector.collector --sources cosaalt_comunicados
 ```
 
-## Salida compartida
+## Scraper de valor ciudadano (OpenAI)
+
+Desde la raíz del repositorio, con Python 3.13:
+
+```powershell
+python -m collector.scraper --limit 5
+python -m unittest discover -s tests -p 'test_scraper.py'
+```
+
+El módulo usa la biblioteca estándar. Lee las fuentes de `collector/scraper_sources.json` y usa `OPENAI_API_KEY` de `.env` o del entorno. El modelo es `gpt-4.1-mini`. En modo respaldo genera avisos del calendario municipal y conserva las noticias en cola.
+
+Entrega `output/avisos.json` (arreglo UTF-8 de avisos) y `output/metrics.json`. Los avisos conservan URL original, fechas ISO 8601 en hora de Bolivia, ID para deduplicación y `review_status: "pending"`. Los campos adicionales de utilidad y audiencia son opcionales. Hay un [ejemplo sintético](../shared/example_scraper_alerts.json) para probar el consumo del arreglo sin realizar llamadas.
+
+La integración disponible es por archivo. El cliente debe conservar `id` al volver a importar y mantener el estado de revisión. El modelo `shared.models.Comunicado` sigue siendo el contrato del otro recolector, con campos y supuestos distintos. Para habilitar el envío faltan una URL autorizada, el método de autenticación y la confirmación de qué contrato acepta el backend. `BACKEND_IMPORT_URL` y `BACKEND_API_TOKEN` quedan reservadas para esa conexión.
+
+## Salida compartida del recolector oficial
 
 Cada ejecución exporta `output/comunicados.json` con:
 
