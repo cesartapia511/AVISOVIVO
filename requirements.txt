@@ -1,0 +1,7 @@
+firecrawl-py==4.59.0
+google-genai==3.6.1
+python-dotenv==1.2.4
+pydantic==2.14.4
+pillow==13.0.0
+python-telegram-bot==22.8
+tzdata==2026.6

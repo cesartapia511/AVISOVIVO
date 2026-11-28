@@ -1,0 +1,18 @@
+{
+  "id": "aviso-tarija-2026-0001",
+  "institucion": "COSAALT R.L.",
+  "categoria": "agua",
+  "titulo": "Corte programado de agua potable por mantenimiento de red",
+  "descripcion": "Comunicado ficticio de prueba: se realizará mantenimiento preventivo en la línea principal de distribución. Se recomienda a los vecinos almacenar agua con anticipación.",
+  "fecha_publicacion": "2026-11-28T10:00:00-04:00",
+  "fecha_evento": "2026-11-29",
+  "hora_inicio": "08:00",
+  "hora_fin": "14:00",
+  "zonas_afectadas": [
+    "Barrio Las Panosas",
+    "Barrio San Roque",
+    "Zona Central"
+  ],
+  "fuente_url": "https://ejemplo.oficial.tarija.bo/comunicados/2026-0001",
+  "estado": "pendiente"
+}

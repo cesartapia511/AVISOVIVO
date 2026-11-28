@@ -1,6 +1,31 @@
+# Variables de entorno
 .env
+.env.*
+!.env.example
+
+# Entorno virtual
 .venv/
+venv/
+
+# Python y cachés
 __pycache__/
-*.pyc
+*.py[cod]
+*$py.class
+*.egg-info/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+
+# Bases de datos locales
 *.db
+*.sqlite
+*.sqlite3
+
+# Salidas generadas
 output/
+
+# IDE / OS
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
