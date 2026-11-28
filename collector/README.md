@@ -64,7 +64,7 @@ El módulo usa la biblioteca estándar. Lee las fuentes de `collector/scraper_so
 
 Entrega `output/avisos.json` (arreglo UTF-8 de avisos) y `output/metrics.json`. Los avisos conservan URL original, fechas ISO 8601 en hora de Bolivia, ID para deduplicación y `review_status: "pending"`. Los campos adicionales de utilidad y audiencia son opcionales. Hay un [ejemplo sintético](../shared/example_scraper_alerts.json) para probar el consumo del arreglo sin realizar llamadas.
 
-Telegram recibe el arreglo por archivo y conserva `id` y el estado de revisión. El cliente HTTP de `main` admite avisos `AvisoV1` y cuenta con un modo de simulación. Para un envío real faltan confirmar despliegue, host autorizado y autenticación.
+Telegram recibe el arreglo por archivo y conserva `id` y el estado de revisión. El cliente HTTP admite avisos `AvisoV1` en `/api/avisos/import`. Las pruebas pueden inyectar un transporte simulado. Para un envío real faltan confirmar despliegue, host autorizado y autenticación.
 
 ### Lectura desde Telegram
 

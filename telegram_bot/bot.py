@@ -249,7 +249,13 @@ class Citizen:
             header += " y próximos días"
         back = [button("⬅ Explorar Tarija", "explore"), home] if key in MORE else [home]
         if not data:
-            return f"{header}\n\n{MISSING}", InlineKeyboardMarkup([back])
+            alternatives = {
+                "services": [InlineKeyboardButton("Consultar cortes de SETAR",
+                                                 url="https://www.setar.com.bo/comunicacion/cortes-programados/")],
+                "sports": [button("Ver actividades próximas", "v:today:0")],
+                "seismic": [button("Ver avisos actuales", "v:notices:0")],
+            }.get(key)
+            return f"{header}\n\n{MISSING}", InlineKeyboardMarkup([alternatives, back] if alternatives else [back])
         buttons = []
         for row in data[page * SIZE:(page + 1) * SIZE]:
             label = row.get("name") or row.get("title") or "Ver ficha"
