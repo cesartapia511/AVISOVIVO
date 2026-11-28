@@ -8,7 +8,7 @@ import sys
 from datetime import datetime, time, timedelta
 from pathlib import Path
 
-from telegram import InlineKeyboardButton, InlineKeyboardMarkup
+from telegram import BotCommand, InlineKeyboardButton, InlineKeyboardMarkup
 from telegram.error import BadRequest, Conflict, InvalidToken, NetworkError, TelegramError
 from telegram.ext import Application, CallbackQueryHandler, CommandHandler
 
@@ -27,6 +27,15 @@ SECTIONS = {
 }
 TYPES = {"actividad_programada": "Actividad programada", "cambio_extraordinario": "Cambio extraordinario",
          "cancelacion": "Cancelación"}
+COMMANDS = {
+    "start": "Abrir el menú principal",
+    "help": "Ver las opciones disponibles",
+    "avisos": "Consultar los avisos actuales",
+    "mercados": "Consultar mercados y horarios",
+    "turismo": "Consultar museos y turismo",
+    "stop": "Desactivar las notificaciones",
+}
+COMMAND_VIEWS = {"avisos": "v:notices:0", "mercados": "v:markets:0", "turismo": "v:culture:0"}
 
 
 class Data:
@@ -82,6 +91,7 @@ def categories(alerts, hours, now, demo):
                     key=lambda row: date_of(row["starts_at"]))
     return {
         "today": events,
+        "notices": alerts,
         "markets": [row for row in hours if row.get("category") == "mercados"],
         "culture": [row for row in hours if row.get("category") == "turismo"],
         "free": [row for row in (*events, *hours) if row.get("is_free") is True],
@@ -192,7 +202,9 @@ class Citizen:
             return (details(row, now) if row else "El registro ya no está disponible.", InlineKeyboardMarkup(buttons))
         if mode != "v":
             return "Opción no disponible.", InlineKeyboardMarkup([[home]])
-        header = SECTIONS[key] + (" y próximos días" if key == "today" else "")
+        header = "🔔 Avisos actuales" if key == "notices" else SECTIONS[key]
+        if key == "today":
+            header += " y próximos días"
         if not data:
             return f"{header}\n\n{MISSING}", InlineKeyboardMarkup([[home]])
         buttons = []
@@ -219,6 +231,19 @@ class Citizen:
 
     async def start(self, update, _context):
         message, markup = self.view()
+        await update.effective_message.reply_text(message, reply_markup=markup)
+
+    async def help(self, update, _context):
+        lines = [f"/{name} — {description}" for name, description in COMMANDS.items()]
+        await update.effective_message.reply_text(
+            "🔔 Ayuda de AvisoVivo\n\n" + "\n".join(lines),
+            reply_markup=InlineKeyboardMarkup([[button("🏠 Menú principal", "menu")]]),
+        )
+
+    async def shortcut(self, update, _context):
+        incoming = update.effective_message.text.split(maxsplit=1)[0]
+        name = incoming.removeprefix("/").partition("@")[0].casefold()
+        message, markup = self.view(COMMAND_VIEWS.get(name, "menu"))
         await update.effective_message.reply_text(message, reply_markup=markup)
 
     async def stop(self, update, _context):
@@ -250,7 +275,8 @@ class StartupBlocked(RuntimeError):
 
 
 def settings():
-    keys = {"TELEGRAM_BOT_TOKEN", "AVISOVIVO_DATA_DIR", "AVISOVIVO_DEMO", "AVISOVIVO_SEND_NOTICES"}
+    keys = {"TELEGRAM_BOT_TOKEN", "AVISOVIVO_BOT_USERNAME", "AVISOVIVO_DATA_DIR",
+            "AVISOVIVO_DEMO", "AVISOVIVO_SEND_NOTICES"}
     for name in (".env.local", ".env"):
         path = ROOT / name
         if path.is_file():
@@ -263,21 +289,26 @@ def settings():
 async def identity_check(bot):
     identity = await bot.get_me()
     names = [identity.username or ""]
-    names.extend((getattr(identity, "api_kwargs", {}) or {}).get("active_usernames", []))
-    if "avisovivobot" not in {name.casefold() for name in names}:
-        raise StartupBlocked("El token no corresponde a @AvisoVivobot.")
+    names.extend((getattr(identity, "api_kwargs", {}) or {}).get("active_usernames") or [])
+    expected = os.getenv("AVISOVIVO_BOT_USERNAME", "AvisoVivobot").strip().removeprefix("@")
+    actual = next((name for name in names if name and name.casefold() == expected.casefold()), None)
+    if not actual:
+        raise StartupBlocked("El token no corresponde al usuario de Telegram configurado.")
     if (await bot.get_webhook_info()).url:
         raise StartupBlocked("El bot tiene un webhook activo. No se inició el polling.")
+    return actual
 
 
 async def run(token, directory, demo, notifications):
     app = Application.builder().token(token).updater(None).build()
     async with app:
-        await identity_check(app.bot)
+        username = await identity_check(app.bot)
         prefs = Preferences(ROOT / "output" / "telegram_preferences.sqlite3")
         data = Data(directory)
         citizen = Citizen(data, prefs, demo)
         app.add_handler(CommandHandler(["start", "menu"], citizen.start))
+        app.add_handler(CommandHandler("help", citizen.help))
+        app.add_handler(CommandHandler(list(COMMAND_VIEWS), citizen.shortcut))
         app.add_handler(CommandHandler("stop", citizen.stop))
         app.add_handler(CallbackQueryHandler(citizen.select))
 
@@ -287,8 +318,10 @@ async def run(token, directory, demo, notifications):
         app.add_error_handler(on_error)
         await app.start()
         offset = None
+        polling_started = False
+        registration_attempts = 0
         started = datetime.now(LOCAL)
-        print("Identidad y webhook verificados. Iniciando polling de @AvisoVivobot.", flush=True)
+        print(f"Identidad de @{username} verificada. Sin webhook activo. PID={os.getpid()}.", flush=True)
         try:
             while True:
                 try:
@@ -297,6 +330,23 @@ async def run(token, directory, demo, notifications):
                 except NetworkError:
                     await asyncio.sleep(3)
                     continue
+                if not polling_started:
+                    polling_started = True
+                    print(f"Polling activo en @{username}.", flush=True)
+                if registration_attempts < 2:
+                    registration_attempts += 1
+                    try:
+                        registered = await app.bot.set_my_commands(
+                            [BotCommand(name, text) for name, text in COMMANDS.items()]
+                        )
+                    except TelegramError as error:
+                        logging.getLogger(__name__).warning("setMyCommands falló: %s", type(error).__name__)
+                    else:
+                        if registered:
+                            registration_attempts = 2
+                            print("Comandos registrados en Telegram.", flush=True)
+                        else:
+                            logging.getLogger(__name__).warning("Telegram no confirmó setMyCommands.")
                 for update in updates:
                     await app.process_update(update)
                     offset = update.update_id + 1
