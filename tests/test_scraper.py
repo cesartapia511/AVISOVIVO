@@ -9,6 +9,7 @@ from unittest.mock import patch
 from urllib.error import HTTPError, URLError
 
 from collector import scraper
+from collector.scraper_services import catalog
 from collector.scraper_schedules import directory, parse_windows, temporal_schedule
 
 
@@ -52,6 +53,9 @@ class ScraperTests(unittest.TestCase):
             scraper.write(root / "output" / "avisos.json", self.sample)
             sample_hours = scraper.load(scraper.ROOT / "shared" / "example_scraper_schedules.json", [])
             scraper.write(root / "output" / "horarios.json", sample_hours)
+            services = [{"id": "sample-catalog", "name": "Ficha de prueba", "category": "recreacion",
+                         "catalog_url": "https://example.invalid/directorio"}]
+            scraper.write(root / "output" / "servicios.json", services)
             scraper.write(root / "collector" / "scraper_sources.json", [
                 {"url": "https://example.invalid/feed", "format": "rss"},
             ])
@@ -63,6 +67,7 @@ class ScraperTests(unittest.TestCase):
             retained = scraper.load(root / "output" / "horarios.json", None)
             self.assertEqual(retained[0]["weekly_hours"], sample_hours[0]["weekly_hours"])
             self.assertEqual(retained[0]["fetched_at"], sample_hours[0]["fetched_at"])
+            self.assertEqual(scraper.load(root / "output" / "servicios.json", []), services)
             metrics = scraper.load(root / "output" / "metrics.json", {})
             self.assertEqual(metrics["sources"][0]["status"], "error")
 
@@ -92,6 +97,37 @@ class ScraperTests(unittest.TestCase):
         self.assertEqual(temporal_schedule(windows, lunch.replace(hour=15))[0], "open_by_schedule")
         unknown = parse_windows("06:00–19:00")
         self.assertEqual(temporal_schedule(unknown, self.now), ("insufficient_information", None, None))
+
+    def test_transport_uses_departure_column_and_preserves_rowspan(self):
+        source = {"name": "Directorio", "url": "https://example.invalid/viajes", "format": "transport"}
+        html = """<table><tr><th>LUGAR</th><th>EMPRESA</th><th>TELÉFONO</th><th>HORARIO</th>
+        <th>PRECIO REFERENCIAL</th><th>HORARIO/ATENCIÓN</th></tr>
+        <tr><td rowspan="2">DE TARIJA A SUCRE</td><td>Empresa A</td><td>1234567</td>
+        <td>18:00/21:00</td><td>100 Bs.</td><td>08:00/20:00</td></tr>
+        <tr><td>Empresa B</td><td></td><td>19:30</td><td></td><td>06:00/18:00</td></tr></table>"""
+        first, second = catalog(html, source, self.now)
+        self.assertTrue(all(row["destination"] == "SUCRE" for row in (first, second)))
+        self.assertEqual(first["departure_times"], ["18:00", "21:00"])
+        self.assertEqual(second["departure_times"], ["19:30"])
+        self.assertEqual(first["reference_price"], "100 Bs.")
+        self.assertIsNone(second["reference_price"])
+        self.assertNotEqual(first["id"], second["id"])
+
+    def test_social_and_recreation_do_not_invent_hours(self):
+        source = {"name": "Municipio", "url": "https://example.invalid/programa", "format": "older_people"}
+        html = """<header>Abierto de 08:00 a 19:00</header><h2>Club Terapéutico del Adulto Mayor</h2>
+        <p>Servicios gratuitos:</p><ul><li>Orientación</li></ul>"""
+        social, = catalog(html, source, self.now)
+        self.assertIsNone(social["hours_published"])
+        self.assertIsNone(social["published_at"])
+        self.assertTrue(social["is_free"])
+        self.assertEqual(social["services"], ["Orientación"])
+        card = """<article><h2 class="entry-title"><a href="/plaza/">Plaza A</a></h2>
+        <p>Dirección Calle A</p><p>Reseña Texto fuera del catálogo.</p></article>"""
+        place, = catalog(card, dict(source, format="attractions"), self.now)
+        self.assertEqual(place["location"], "Calle A")
+        self.assertIsNone(place["hours_published"])
+        self.assertEqual(place["source_url"], "https://example.invalid/plaza/")
 
     def test_keeps_queue_and_does_not_repeat_unauthorized(self):
         self._verify_cached_result(unauthorized=True)

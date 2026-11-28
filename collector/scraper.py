@@ -19,6 +19,7 @@ from xml.etree import ElementTree as ET
 from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
 from collector.scraper_schedules import directory, refresh_status
+from collector.scraper_services import FORMATS as SERVICE_FORMATS, catalog
 
 ROOT = Path(__file__).resolve().parents[1]
 try:
@@ -178,7 +179,7 @@ def municipal_events(body, source, now):
     links = dict.fromkeys(
         urljoin(source["url"], unescape(link))
         for link in re.findall(r"""<a\b[^>]*\bhref=["']([^"']+)["']""", body, re.I)
-        if re.fullmatch(r"(?:https://tarija\.bolivia\.bo)?/eventos/[\w-]+/?", link)
+        if re.fullmatch(r"(?:https://tarija\.bolivia\.bo)?/(?:eventos|ferias)/[\w-]+/?", link)
         and not link.endswith("/calendario")
     )
     for link in list(links)[:5]:
@@ -417,17 +418,31 @@ def run(limit, agent_input):
     out = ROOT / "output"
     prior = load(out / "avisos.json", [])
     schedules = {row["id"]: row for row in load(out / "horarios.json", [])}
+    services = {row["id"]: row for row in load(out / "servicios.json", [])}
     prior_by_url = {canonical(row["source_url"]): row for row in prior}
     state = load(out / "processing_state.json", {})
     processed = state.setdefault("processed", {})
     pending = {canonical(row["source_url"]): row for row in load(out / "pending.json", [])}
     sources, records = [], {}
+    last_fetch = {}
     for source in load(ROOT / "collector" / "scraper_sources.json", []):
         result = {"url": source["url"], "status": "error", "items": 0}
         try:
+            delay = source.get("crawl_delay", 0)
+            host = urlsplit(source["url"]).hostname
+            if delay and host in last_fetch:
+                time.sleep(max(0, delay - (time.monotonic() - last_fetch[host])))
+            last_fetch[host] = time.monotonic()
             body = download(source["url"])
             source_format = source["format"]
-            if source_format in {"markets", "museums"}:
+            if source_format in SERVICE_FORMATS:
+                entries = catalog(body, source, now)
+                if not entries:
+                    raise ValueError("No hay registros reconocibles")
+                services = {key: row for key, row in services.items() if row["catalog_url"] != source["url"]}
+                services.update((row["id"], row) for row in entries)
+                result.update(status="ok", items=len(entries))
+            elif source_format in {"markets", "museums"}:
                 entries = list(directory(body, source, now))
                 if not entries:
                     raise ValueError("Sin fichas de horario reconocibles")
@@ -436,8 +451,10 @@ def run(limit, agent_input):
             elif source_format == "setar":
                 result["status"] = ("ok_empty" if re.search(r"\bNo hay publicaciones\b", clean(body), re.I)
                                     else "format_unverified")
+            elif source_format == "fairs" and re.search(r"No hay eventos pr[oó]ximos", clean(body), re.I):
+                result["status"] = "ok_empty"
             else:
-                handler = {"rss": rss, "events": municipal_events}.get(source_format)
+                handler = {"rss": rss, "events": municipal_events, "fairs": municipal_events}.get(source_format)
                 entries = list(handler(body, source, now)) if handler else []
                 result.update(status="ok" if handler else "http_only", items=len(entries))
                 for entry in entries:
@@ -567,6 +584,8 @@ def run(limit, agent_input):
     )
     write(out / "avisos.json", alerts)
     write(out / "horarios.json", hours)
+    catalog_rows = sorted(services.values(), key=lambda row: (row["category"], row["name"].casefold()))
+    write(out / "servicios.json", catalog_rows)
     write(out / "pending.json", list(pending.values()))
     write(out / "processing_state.json", state)
     metrics = {
@@ -577,6 +596,9 @@ def run(limit, agent_input):
         "duplicate_alerts_removed": len(current) - len(alerts),
         "alerts_exported": len(alerts), "pending_ai": len(pending), "openai": openai,
         "schedules_exported": len(hours),
+        "services_exported": len(catalog_rows),
+        "services_by_category": {category: sum(row["category"] == category for row in catalog_rows)
+                                 for category in ("transporte", "servicios_sociales", "recreacion")},
         "markets_exported": sum(row["place_type"] == "mercado" for row in hours),
         "museums_exported": sum(row["place_type"] == "museo" for row in hours),
         "upcoming_activities": upcoming,

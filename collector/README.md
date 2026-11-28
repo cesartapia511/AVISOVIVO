@@ -83,6 +83,16 @@ Conserva `id`, `source_url` y `review_status`. Los registros salen como `pending
 
 El [ejemplo sintético de horarios](../shared/example_scraper_schedules.json) enumera el contrato completo. `weekly_hours` es un arreglo de tramos: `days` usa ISO 1–7 (lunes a domingo) o `null` si la fuente no publica días. Cada tramo trae `opens_at`, `closes_at` y `last_entry_at` en `HH:MM` o `null` cuando falta la última entrada. `status_by_schedule` es `open_by_schedule`, `closed_by_schedule` o `insufficient_information`. `status_as_of`, `next_open_at` y `next_close_at` son instantes ISO 8601 en `America/La_Paz` (los próximos pueden ser `null`). Presenta el estado como estimación basada en el horario publicado y verifica feriados, cambios y reservas con el enlace oficial. Para refrescar el estado, vuelve a ejecutar el scraper.
 
+### Catálogo ciudadano
+
+`output/servicios.json` es un arreglo UTF-8 que complementa avisos y horarios. Cada ficha conserva `id`, `name`, `category`, `city`, `source_name`, `source_url`, `catalog_url`, `fetched_at`, `published_at` (puede ser `null`), `review_status`, `processing_method`, `data_status`, `action` y `limitation`.
+
+- `transporte` añade `destination`, `operator`, `departure_times` (lista HH:MM o `null`), `reference_price`, `contact` y `location`. Son salidas y tarifas publicadas de referencia.
+- `servicios_sociales` añade `audience`, `services`, `location`, `hours_published`, `requirements`, `is_free`, `contact` y, cuando está disponible, `access_modes`. La ficha no confirma elegibilidad.
+- `recreacion` añade `location`, `hours_published`, `admission_published`, `reservation_required`, `requirements` e `is_free`. Son condiciones publicadas, sin inferir apertura actual.
+
+El catálogo se genera una vez para todos los usuarios con el comando habitual del scraper. Una fuente que falla conserva sus fichas anteriores con la fecha original de consulta. Todos los registros quedan en `pending`.
+
 ## Salida compartida del recolector oficial
 
 Cada ejecución exporta `output/comunicados.json` con:
