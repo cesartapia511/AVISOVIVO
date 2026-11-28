@@ -73,6 +73,26 @@ class BotTests(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(self.data.read()[1][0]["name"], "Ficha nueva")
         self.assertIsNotNone(self.data.updated)
 
+    async def test_catalog_navigation_and_accent_insensitive_search(self):
+        route = {"id": "fixture-transport", "name": "San Andrés · Operador", "category": "transporte",
+                 "catalog_url": SOURCE, "source_url": SOURCE, "review_status": "pending",
+                 "departure_times": ["18:30"], "reference_price": "5 Bs.", "limitation": "Confirma cupos."}
+        self.save("servicios", [route])
+        _, hub = self.citizen.view("explore", now=NOW)
+        self.assertEqual(hub.inline_keyboard[0][0].callback_data, "v:travel:0")
+        _, listing = self.citizen.view("v:travel:0", now=NOW)
+        text, detail = self.citizen.view(listing.inline_keyboard[0][0].callback_data, now=NOW)
+        self.assertIn("Salidas publicadas: 18:30", text)
+        self.assertIn("Tarifa referencial: 5 Bs.", text)
+        self.assertIn("Confirma cupos.", text)
+        self.assertNotIn("Abierto", text)
+        self.assertEqual(detail.inline_keyboard[0][0].url, SOURCE)
+        update = SimpleNamespace(effective_message=SimpleNamespace(reply_text=AsyncMock()))
+        await self.citizen.search(update, SimpleNamespace(args=["andres"]))
+        result = update.effective_message.reply_text.await_args
+        self.assertEqual(result.kwargs["reply_markup"].inline_keyboard[0][0].text, route["name"])
+        self.assertIn(bot.MISSING, bot.Citizen(self.data, self.prefs, False).view("v:travel:0", now=NOW)[0])
+
     async def test_preferences_persist_and_stop_cancels_all(self):
         self.assertEqual(self.prefs.enabled(123), set())
         query = SimpleNamespace(data="t:mobility", answer=AsyncMock(), edit_message_text=AsyncMock())

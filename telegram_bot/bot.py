@@ -5,6 +5,7 @@ import json
 import logging
 import os
 import sys
+import unicodedata
 from datetime import datetime, time, timedelta
 from pathlib import Path
 
@@ -25,6 +26,10 @@ SECTIONS = {
     "free": "🎉 Actividades gratuitas", "sports": "⚽ Próximos partidos", "services": "⚡ Agua y electricidad",
     "mobility": "🚧 Movilidad y restricciones", "seismic": "🌎 Sismos registrados",
 }
+MORE = {
+    "travel": "🚌 Transporte y viajes", "support": "🤝 Ayudas y servicios",
+    "recreation": "🌳 Turismo y recreación", "opportunities": "📆 Actividades y oportunidades",
+}
 TYPES = {"actividad_programada": "Actividad programada", "cambio_extraordinario": "Cambio extraordinario",
          "cancelacion": "Cancelación"}
 COMMANDS = {
@@ -33,6 +38,7 @@ COMMANDS = {
     "avisos": "Consultar los avisos actuales",
     "mercados": "Consultar mercados y horarios",
     "turismo": "Consultar museos y turismo",
+    "buscar": "Buscar un lugar o destino",
     "stop": "Desactivar las notificaciones",
 }
 COMMAND_VIEWS = {"avisos": "v:notices:0", "mercados": "v:markets:0", "turismo": "v:culture:0"}
@@ -45,7 +51,7 @@ class Data:
         self.updated = None
 
     def read(self):
-        for name, kind in (("avisos", list), ("horarios", list), ("metrics", dict)):
+        for name, kind in (("avisos", list), ("horarios", list), ("servicios", list), ("metrics", dict)):
             path = self.directory / (name + ".json")
             try:
                 stamp = path.stat()
@@ -66,6 +72,10 @@ class Data:
                 continue
         return self.cache.get("avisos", (None, []))[1], self.cache.get("horarios", (None, []))[1]
 
+    @property
+    def catalog(self):
+        return self.cache.get("servicios", (None, []))[1]
+
 
 def shown(value):
     instant = date_of(value)
@@ -82,10 +92,11 @@ def upcoming(row, now):
     return bool(start and now.date() <= start.date() <= now.date() + timedelta(days=7) and not cancellation(row))
 
 
-def categories(alerts, hours, now, demo):
+def categories(alerts, hours, now, demo, services=()):
     visible = {"approved", "pending"} if demo else {"approved"}
     alerts = [row for row in alerts if row.get("review_status") in visible and active_notice(row, now)]
     hours = [row for row in hours if row.get("review_status") in visible]
+    services = [row for row in services if row.get("review_status") in visible]
     events = sorted((row for row in alerts if upcoming(row, now) and
                      (row.get("category") == "eventos" or row.get("event_type") in ACTIVITIES)),
                     key=lambda row: date_of(row["starts_at"]))
@@ -101,6 +112,11 @@ def categories(alerts, hours, now, demo):
         "mobility": [row for row in alerts if row.get("category") == "movilidad" or cancellation(row)
                      or row.get("event_type") == "cambio_extraordinario"],
         "seismic": [row for row in alerts if row.get("event_type") in {"sismo", "sismo_registrado"}],
+        "travel": [row for row in services if row.get("category") == "transporte"],
+        "support": [row for row in services if row.get("category") == "servicios_sociales"],
+        "recreation": [row for row in services if row.get("category") == "recreacion"],
+        "opportunities": [*events, *(row for row in alerts if row.get("category") == "oportunidades"
+                                     and row not in events)],
     }
 
 
@@ -125,7 +141,28 @@ def schedule_status(windows, now):
 
 def details(row, now):
     pending = "\n⚠ Pendiente de revisión · demostración" if row.get("review_status") == "pending" else ""
-    if "weekly_hours" in row:
+    if "catalog_url" in row:
+        lines = [str(row.get("name") or "Ficha") + pending]
+        if row.get("category") == "transporte":
+            times = row.get("departure_times")
+            lines.append("Salidas publicadas: " + ", ".join(times) if times else "Horarios de salida sin publicación.")
+            if row.get("reference_price"):
+                lines.append(f"Tarifa referencial: {row['reference_price']}")
+        else:
+            if row.get("hours_published"):
+                lines.append(f"Horario publicado: {row['hours_published']}")
+            else:
+                lines.append("Horario sin confirmar.")
+            if row.get("admission_published"):
+                lines.append(f"Entrada publicada: {row['admission_published']}")
+            if row.get("reservation_required") is True:
+                lines.append("La ficha menciona reserva para algunas visitas.")
+            lines.extend(str(value) for field in ("services", "requirements", "access_modes")
+                         for value in (row.get(field) or [])[:6])
+        for label, field in (("Contacto publicado", "contact"), (None, "action"), (None, "limitation")):
+            if value := row.get(field):
+                lines.append(f"{label}: {value}" if label else str(value))
+    elif "weekly_hours" in row:
         windows = row.get("weekly_hours") or []
         lines = [str(row.get("name") or "Horario") + pending, schedule_status(windows, now)]
         days = ("lun", "mar", "mié", "jue", "vie", "sáb", "dom")
@@ -171,15 +208,20 @@ class Citizen:
 
     def view(self, action="menu", chat_id=None, now=None):
         now = now or datetime.now(LOCAL)
-        available = categories(*self.data.read(), now, self.demo)
+        available = categories(*self.data.read(), now, self.demo, self.data.catalog)
         home = button("🏠 Menú principal", "menu")
         if action == "menu":
             order = sorted(SECTIONS, key=lambda key: not available[key])
             buttons = [[button(SECTIONS[key], "v:" + key + ":0")] for key in order]
+            buttons.insert(sum(bool(available[key]) for key in order), [button("🧭 Explorar Tarija", "explore")])
             buttons.append([button("🔔 Mis notificaciones", "prefs")])
             update = self.data.updated
             stamp = "\n\nÚltima actualización: " + update.strftime("%d/%m/%Y %H:%M") + " (Bolivia)" if update else ""
             return MENU + stamp, InlineKeyboardMarkup(buttons)
+        if action == "explore":
+            options = [[button(label, f"v:{key}:0")] for key, label in MORE.items()]
+            return ("🧭 Explorar Tarija\nTambién puedes escribir /buscar seguido de un nombre o destino.",
+                    InlineKeyboardMarkup([*options, [home]]))
         if action == "prefs":
             if chat_id is None or chat_id <= 0:
                 return "Abre el bot en un chat privado para gestionar tus notificaciones.", InlineKeyboardMarkup([[home]])
@@ -202,11 +244,12 @@ class Citizen:
             return (details(row, now) if row else "El registro ya no está disponible.", InlineKeyboardMarkup(buttons))
         if mode != "v":
             return "Opción no disponible.", InlineKeyboardMarkup([[home]])
-        header = "🔔 Avisos actuales" if key == "notices" else SECTIONS[key]
+        header = "🔔 Avisos actuales" if key == "notices" else (SECTIONS.get(key) or MORE[key])
         if key == "today":
             header += " y próximos días"
+        back = [button("⬅ Explorar Tarija", "explore"), home] if key in MORE else [home]
         if not data:
-            return f"{header}\n\n{MISSING}", InlineKeyboardMarkup([[home]])
+            return f"{header}\n\n{MISSING}", InlineKeyboardMarkup([back])
         buttons = []
         for row in data[page * SIZE:(page + 1) * SIZE]:
             label = row.get("name") or row.get("title") or "Ver ficha"
@@ -227,7 +270,30 @@ class Citizen:
             buttons.append(paging)
         note = "\n⚠ Demostración · incluye registros pendientes de revisión." if self.demo and any(
             row.get("review_status") == "pending" for row in data) else ""
-        return f"{header} · {len(data)}{note}", InlineKeyboardMarkup([*buttons, [home]])
+        return f"{header} · {len(data)}{note}", InlineKeyboardMarkup([*buttons, back])
+
+    async def search(self, update, context):
+        def normalized(value):
+            return "".join(c for c in unicodedata.normalize("NFKD", value.casefold())
+                           if not unicodedata.combining(c))
+
+        terms = normalized(" ".join(context.args or [])[:80]).split()
+        available = categories(*self.data.read(), datetime.now(LOCAL), self.demo, self.data.catalog)
+        matches = []
+        for key in ("travel", "support", "recreation", "markets", "culture"):
+            for row in available[key]:
+                label = str(row.get("name") or row.get("title") or "")
+                action = f"d:{key}:0:{row['id']}"
+                if terms and label and all(term in normalized(label) for term in terms) and len(action.encode()) <= 64:
+                    matches.append([button(label[:66], action)])
+        text = "Resultados del catálogo."
+        if not matches:
+            text = "Sin coincidencias en el catálogo." if terms else "Escribe /buscar seguido de un nombre o destino."
+        elif len(matches) > 8:
+            text += " Se muestran hasta ocho. Acota la búsqueda para encontrar una ficha concreta."
+        await update.effective_message.reply_text(
+            text, reply_markup=InlineKeyboardMarkup([*matches[:8], [button("🧭 Explorar Tarija", "explore")]])
+        )
 
     async def start(self, update, _context):
         message, markup = self.view()
@@ -309,6 +375,7 @@ async def run(token, directory, demo, notifications):
         app.add_handler(CommandHandler(["start", "menu"], citizen.start))
         app.add_handler(CommandHandler("help", citizen.help))
         app.add_handler(CommandHandler(list(COMMAND_VIEWS), citizen.shortcut))
+        app.add_handler(CommandHandler("buscar", citizen.search))
         app.add_handler(CommandHandler("stop", citizen.stop))
         app.add_handler(CallbackQueryHandler(citizen.select))
 

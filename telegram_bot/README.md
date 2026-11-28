@@ -15,6 +15,8 @@ python -m unittest discover -s tests -p 'test_telegram_bot.py'
 
 La identidad esperada se configura con `AVISOVIVO_BOT_USERNAME=Aviso_Vivobot`. El comando `/help` muestra el atajo al menú y los comandos de avisos, mercados, turismo y suscripciones.
 
+El botón **Explorar Tarija** abre transporte, ayudas, recreación y oportunidades. Usa `output/servicios.json` como catálogo opcional en el mismo directorio. `/buscar` filtra localmente por nombre o destino. Las fichas de transporte distinguen salidas de horarios de atención, etiquetan tarifas referenciales y conservan el enlace original.
+
 ### Notificaciones
 
 Cada chat privado elige temas en **Mis notificaciones** y puede desactivarlos todos con `/stop`. Las preferencias y la deduplicación se guardan localmente en `output/telegram_preferences.sqlite3`. El envío automático requiere `AVISOVIVO_SEND_NOTICES=1`. Solo considera avisos aprobados, habilitados explícitamente para notificación, con fuente verificada, publicados después del arranque, vigentes y de Tarija. Cada aviso tiene como máximo un intento por chat. Los registros de demostración nunca se envían.
