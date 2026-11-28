@@ -3,10 +3,85 @@
   "timezone": "America/La_Paz",
   "sources": [
     {
+      "id": "cosaalt_comunicados",
+      "institucion": "COSAALT",
+      "source_type": "official",
+      "categoria_default": "servicios_basicos",
+      "url": "https://cosaalt.org.bo/index.php/transparencia/comunicados",
+      "allowed_domains": [
+        "cosaalt.org.bo",
+        "www.cosaalt.org.bo"
+      ],
+      "is_historical": false,
+      "enabled": true,
+      "notes": "Sección oficial de comunicados de COSAALT (verificada HTTP 200)."
+    },
+    {
+      "id": "agenda_municipal",
+      "institucion": "Agenda Municipal de Tarija",
+      "source_type": "official",
+      "categoria_default": "eventos",
+      "url": "https://tarijaturismo.com/eventos/",
+      "allowed_domains": [
+        "tarijaturismo.com",
+        "www.tarijaturismo.com"
+      ],
+      "is_historical": false,
+      "enabled": true,
+      "notes": "Agenda oficial de eventos municipales y culturales de la Dirección de Turismo y Cultura de Tarija (verificada HTTP 200)."
+    },
+    {
+      "id": "alcaldia_tarija",
+      "institucion": "Alcaldía de Tarija",
+      "source_type": "official",
+      "categoria_default": "servicios_basicos",
+      "url": "https://www.tarija.bo/",
+      "allowed_domains": [
+        "tarija.bo",
+        "www.tarija.bo"
+      ],
+      "is_historical": false,
+      "enabled": true,
+      "notes": "Portal oficial del Gobierno Autónomo Municipal de Tarija (verificada HTTP 200; noticias.tarija.bo devolvió HTTP 500)."
+    },
+    {
+      "id": "lavoz_tarija",
+      "institucion": "La Voz de Tarija",
+      "source_type": "news",
+      "categoria_default": "eventos",
+      "url": "https://lavozdetarija.com/category/tarija/",
+      "allowed_domains": [
+        "lavozdetarija.com",
+        "www.lavozdetarija.com"
+      ],
+      "is_historical": false,
+      "enabled": true,
+      "notes": "Medio periodístico local de Tarija (verificada HTTP 200; solo se extraen avisos ciudadanos accionables)."
+    },
+    {
+      "id": "uajms_inicio",
+      "institucion": "UAJMS",
+      "source_type": "official",
+      "categoria_default": "oportunidades",
+      "url": "https://www.uajms.edu.bo/",
+      "allowed_domains": [
+        "uajms.edu.bo",
+        "www.uajms.edu.bo"
+      ],
+      "is_historical": false,
+      "enabled": true,
+      "notes": "Portal oficial de la Universidad Autónoma Juan Misael Saracho (verificada HTTP 200)."
+    },
+    {
       "id": "setar_cortes",
       "institucion": "SETAR",
-      "categoria_default": "energia",
+      "source_type": "official",
+      "categoria_default": "servicios_basicos",
       "url": "https://www.setar.com.bo/comunicacion/cortes-programados/",
+      "allowed_domains": [
+        "setar.com.bo",
+        "www.setar.com.bo"
+      ],
       "is_historical": false,
       "enabled": true,
       "notes": "Sección oficial de cortes programados vigentes de SETAR (verificada HTTP 200)."
@@ -14,29 +89,16 @@
     {
       "id": "setar_historico",
       "institucion": "SETAR",
-      "categoria_default": "energia",
+      "source_type": "official",
+      "categoria_default": "servicios_basicos",
       "url": "https://www.setar.com.bo/archivo-de-cortes-programados/",
+      "allowed_domains": [
+        "setar.com.bo",
+        "www.setar.com.bo"
+      ],
       "is_historical": true,
       "enabled": true,
-      "notes": "Archivo histórico oficial de cortes programados de SETAR (uso exclusivo en modo de prueba histórica)."
-    },
-    {
-      "id": "uajms_inicio",
-      "institucion": "UAJMS",
-      "categoria_default": "educacion",
-      "url": "https://www.uajms.edu.bo/",
-      "is_historical": false,
-      "enabled": true,
-      "notes": "Portal oficial de la Universidad Autónoma Juan Misael Saracho (verificada HTTP 200)."
-    },
-    {
-      "id": "cosaalt_comunicados",
-      "institucion": "COSAALT",
-      "categoria_default": "agua",
-      "url": "https://cosaalt.org.bo/index.php/transparencia/comunicados",
-      "is_historical": false,
-      "enabled": true,
-      "notes": "Sección oficial de comunicados de COSAALT (verificada HTTP 200)."
+      "notes": "Archivo histórico oficial de cortes programados de SETAR (uso exclusivo en modo histórico/demostración)."
     }
   ]
 }

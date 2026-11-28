@@ -1,0 +1,91 @@
+{
+  "snapshot_metadata": {
+    "source_id": "setar_historico",
+    "institucion": "SETAR",
+    "categoria_default": "energia",
+    "fuente_url": "https://www.setar.com.bo/archivo-de-cortes-programados/",
+    "allowed_domains": [
+      "setar.com.bo",
+      "www.setar.com.bo"
+    ],
+    "extracted_at": "2026-11-28T14:14:09-04:00",
+    "is_historical": true,
+    "notes": "Captura real del archivo histórico oficial de SETAR obtenida en Fase 3 para demostración offline sin consumo de APIs."
+  },
+  "raw_markdown": "## Archivo de Cortes Programados\n\nTodos los SistemasSistema Central Tarija\n\n27 / 11 / 26\n\n**De** 01:00 a 07:00\n\n**Zonas** B° Bartolina Sisa.\n\n26 / 11 / 26\n\n**De** 03:00 a 07:00\n\n**Zonas** Tablada Grande, San Jacinto, San Jacinto Sud, Tolomosita Oeste.\n\n26 / 11 / 26\n\n**De** 03:00 a 06:00\n\n**Zonas** Barrio German Busch.\n\n24 / 11 / 26\n\n**De** 02:00 a 07:00\n\n**Zonas** Tarija Cancha Sud.\n\n20 / 11 / 26\n\n**De** 03:00 a 07:30\n\n**Zonas** Rincón de La Vitoria.",
+  "items": [
+    {
+      "titulo": "Corte programado de energía en B° Bartolina Sisa",
+      "descripcion": "Corte programado de energía eléctrica registrado en el archivo oficial de SETAR para B° Bartolina Sisa.",
+      "categoria": "energia",
+      "fecha_publicacion": null,
+      "fecha_evento": "2026-11-27",
+      "hora_inicio": "01:00",
+      "hora_fin": "07:00",
+      "zonas_afectadas": [
+        "B° Bartolina Sisa"
+      ],
+      "fuente_url": "https://www.setar.com.bo/archivo-de-cortes-programados/",
+      "evidencia_textual": "27 / 11 / 26\n\n**De** 01:00 a 07:00\n\n**Zonas** B° Bartolina Sisa."
+    },
+    {
+      "titulo": "Corte programado de energía en Tablada Grande, San Jacinto y otros",
+      "descripcion": "Corte programado de energía eléctrica en las zonas de Tablada Grande, San Jacinto, San Jacinto Sud y Tolomosita Oeste.",
+      "categoria": "energia",
+      "fecha_publicacion": null,
+      "fecha_evento": "2026-11-26",
+      "hora_inicio": "03:00",
+      "hora_fin": "07:00",
+      "zonas_afectadas": [
+        "Tablada Grande",
+        "San Jacinto",
+        "San Jacinto Sud",
+        "Tolomosita Oeste"
+      ],
+      "fuente_url": "https://www.setar.com.bo/archivo-de-cortes-programados/",
+      "evidencia_textual": "26 / 11 / 26\n\n**De** 03:00 a 07:00\n\n**Zonas** Tablada Grande, San Jacinto, San Jacinto Sud, Tolomosita Oeste."
+    },
+    {
+      "titulo": "Corte programado de energía en Barrio German Busch",
+      "descripcion": "Corte programado de energía eléctrica en el Barrio German Busch.",
+      "categoria": "energia",
+      "fecha_publicacion": null,
+      "fecha_evento": "2026-11-26",
+      "hora_inicio": "03:00",
+      "hora_fin": "06:00",
+      "zonas_afectadas": [
+        "Barrio German Busch"
+      ],
+      "fuente_url": "https://www.setar.com.bo/archivo-de-cortes-programados/",
+      "evidencia_textual": "26 / 11 / 26\n\n**De** 03:00 a 06:00\n\n**Zonas** Barrio German Busch."
+    },
+    {
+      "titulo": "Corte programado de energía en Tarija Cancha Sud",
+      "descripcion": "Corte programado de energía eléctrica en Tarija Cancha Sud.",
+      "categoria": "energia",
+      "fecha_publicacion": null,
+      "fecha_evento": "2026-11-24",
+      "hora_inicio": "02:00",
+      "hora_fin": "07:00",
+      "zonas_afectadas": [
+        "Tarija Cancha Sud"
+      ],
+      "fuente_url": "https://www.setar.com.bo/archivo-de-cortes-programados/",
+      "evidencia_textual": "24 / 11 / 26\n\n**De** 02:00 a 07:00\n\n**Zonas** Tarija Cancha Sud."
+    },
+    {
+      "titulo": "Corte programado de energía en Rincón de La Vitoria",
+      "descripcion": "Corte programado de energía eléctrica en la zona de Rincón de La Vitoria.",
+      "categoria": "energia",
+      "fecha_publicacion": null,
+      "fecha_evento": "2026-11-20",
+      "hora_inicio": "03:00",
+      "hora_fin": "07:30",
+      "zonas_afectadas": [
+        "Rincón de La Vitoria"
+      ],
+      "fuente_url": "https://www.setar.com.bo/archivo-de-cortes-programados/",
+      "evidencia_textual": "20 / 11 / 26\n\n**De** 03:00 a 07:30\n\n**Zonas** Rincón de La Vitoria."
+    }
+  ]
+}

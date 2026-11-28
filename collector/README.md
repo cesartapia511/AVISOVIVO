@@ -1,61 +1,53 @@
-# collector
+# collector — AvisoVivo Tarija
 
-Módulo responsable de la recolección, validación y deduplicación de comunicados oficiales de Tarija.
+Módulo recolector de comunicados oficiales y avisos ciudadanos accionables de Tarija (Firecrawl + Gemini `gemini-3.5-flash-lite` + SQLite + Contrato Backend V1).
 
-## Archivos del módulo
+## Contrato Backend V1 definitivo (19 campos)
 
-- `sources.json`: catálogo de fuentes oficiales (`SETAR`, `SETAR histórico`, `UAJMS`, `COSAALT`).
-- `firecrawl_engine.py`: extracción en Markdown con **Firecrawl** (sin reintentos excesivos).
-- `gemini_engine.py`: estructuración controlada con **Gemini** (`gemini-3.5-flash-lite`) usando salida JSON estructurada.
-- `storage.py`: persistencia local en SQLite (`output/collector_state.db`) para control de cambios por hash y deduplicación de avisos.
-- `collector.py`: orquestador principal que expone `collect_notices()` y ejecución manual por CLI.
-- `check_engines.py`: verificación independiente de conexión a Firecrawl y Gemini.
+`output/avisos.json` exporta un arreglo JSON UTF-8 validado con `collector.adapter.AvisoV1` (`extra="allow"` para aceptar campos adicionales del backend) en zona horaria `America/La_Paz` e ISO 8601:
 
-## Cómo consumir `collect_notices()` desde otros módulos
+`id`, `title`, `summary`, `category`, `city`, `location`, `published_at`, `fetched_at`, `starts_at`, `ends_at`, `source_name`, `source_url`, `source_type`, `verification_status`, `review_status`, `temporal_status`, `priority`, `action`, `processing_method`.
 
-La función pública devuelve una lista de instancias validadas de `shared.models.Comunicado`:
+Reglas aplicadas:
+- `source_type`: `"official"` o `"news"` (`"citizen"` soportado por esquema).
+- `verification_status`: `"official"` para fuentes oficiales, `"reported"` para fuentes periodísticas.
+- `review_status`: siempre `"pending"` para nuevos avisos (fuente oficial no implica aprobación administrativa).
+- `temporal_status`: `"upcoming" | "active" | "expired" | "unknown" | "cancelled"`. Nunca se clasifica como `"active"` solo por fecha de publicación reciente; si falta fecha confirmada del evento, se marca `"unknown"`.
+- `processing_method`: `"gemini_api"` únicamente cuando fue procesado realmente por Gemini (`"local_snapshot"` en `--demo`).
+- Fechas aceptan ISO 8601 completo, `YYYY-MM-DD` o `null`, sin inventar horarios.
 
-```python
-from collector import collect_notices
+## Nota de entorno en Antigravity IDE
 
-# Modo normal (producción): devuelve solo alertas nuevas no históricas ni duplicadas
-nuevas_alertas = collect_notices()
+Para eliminar avisos falsos de resolución de importaciones en el editor:
+1. Abrir directamente `C:\HACKATON\AVISOVIVO` como carpeta de trabajo (en lugar de `C:\HACKATON`).
+2. Seleccionar el intérprete `C:\HACKATON\AVISOVIVO\.venv\Scripts\python.exe`.
 
-for aviso in nuevas_alertas:
-    print(aviso.id, aviso.institucion, aviso.titulo, aviso.zonas_afectadas)
-```
+## Configuración del Backend Central (pendiente de confirmación)
 
-Si un módulo necesita también metadatos de vigencia (`vigente`, `historico`, `desconocida`), evidencia textual y métricas de consumo:
+Variables previstas (sin modificar `.env` ni `.env.example`):
+- `AVISOVIVO_BACKEND_URL`
+- `AVISOVIVO_BACKEND_API_KEY`
+- `AVISOVIVO_BACKEND_AUTH_METHOD` (`bearer`, `x-api-key` o `none`)
+- `AVISOVIVO_BACKEND_ALLOWED_HOSTS`
 
-```python
-from collector import collect_notices_detailed
-
-resultado = collect_notices_detailed(mode="live")
-alertas = resultado["alerts"]              # list[Comunicado] elegibles para publicar
-todos = resultado["notices"]               # list[Comunicado] validados en la corrida
-detalles = resultado["payload"]["registros_detallados"]
-```
-
-## Ejecución manual (CLI)
-
-Usando el entorno virtual del repositorio:
+## Comandos finales de ejecución (desde `C:\HACKATON\AVISOVIVO`)
 
 ```powershell
-# Prueba limitada con el histórico oficial de SETAR (no entrega avisos antiguos como alertas nuevas)
-.\.venv\Scripts\python.exe -m collector.collector --historical-test
+# 1. Suite completa de pruebas locales (0 créditos API)
+.\.venv\Scripts\python.exe -m collector.run_audit_tests
 
-# Ejecución en modo vigente sobre todas las fuentes activas
-.\.venv\Scripts\python.exe -m collector.collector
+# 2. Modo demostración offline (0 créditos API -> output/demo_avisos.json y output/demo_comunicados.json)
+.\.venv\Scripts\python.exe -m collector.collector --demo
 
-# Ejecución selectiva sobre una fuente específica
-.\.venv\Scripts\python.exe -m collector.collector --sources cosaalt_comunicados
+# 3. Regeneración local de salidas y migración de outbox sin consumir APIs
+.\.venv\Scripts\python.exe -m collector.collector --regenerate-local
+
+# 4. Recolección manual acotada sobre fuentes activas
+.\.venv\Scripts\python.exe -m collector.collector --max-firecrawl-calls 6 --max-gemini-calls 3
+
+# 5. Recolección + envío explícito al backend (solo tras confirmar URL y autenticación)
+.\.venv\Scripts\python.exe -m collector.collector --sync-backend
+
+# 6. Automatización periódica opcional (mínimo 15 min, nunca automática)
+.\.venv\Scripts\python.exe -m collector.scheduler --interval-minutes 60 --max-cycles 1
 ```
-
-## Salida compartida
-
-Cada ejecución exporta `output/comunicados.json` con:
-
-- `metadata`: fecha/hora (`America/La_Paz`), modo, conteos por vigencia, duplicados omitidos y consumo de Firecrawl/Gemini.
-- `alertas_nuevas`: lista de objetos compatibles con `shared.models.Comunicado` listos para `design` y `telegram_bot` (siempre vacía en `--historical-test`).
-- `comunicados`: todos los comunicados validados con `shared.models.Comunicado` en la corrida.
-- `registros_detallados`: cada comunicado acompañado de `vigencia`, `es_nueva_alerta`, `es_nuevo_en_sqlite`, `evidencia_textual` y `source_id`.

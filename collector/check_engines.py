@@ -17,9 +17,11 @@ from pathlib import Path
 REPO_ROOT = Path(__file__).resolve().parent.parent
 if str(REPO_ROOT) not in sys.path:
     sys.path.insert(0, str(REPO_ROOT))
+if not __package__:
+    __package__ = "collector"
 
-from collector.firecrawl_engine import scrape_markdown
-from collector.gemini_engine import run_short_probe
+from .firecrawl_engine import scrape_markdown
+from .gemini_engine import run_short_probe
 
 SETAR_URL = "https://www.setar.com.bo/comunicacion/cortes-programados/"
 SETAR_OUTPUT = REPO_ROOT / "output" / "setar_raw.md"
